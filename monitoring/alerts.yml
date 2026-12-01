@@ -1,0 +1,18 @@
+groups:
+  - name: meditrack-slo-alerts
+    rules:
+      - alert: HighErrorRate
+        expr: (meditrack_http_errors_total / clamp_min(meditrack_http_requests_total, 1)) > 0.05
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "MediTrack 5xx error rate exceeded 5% SLO threshold"
+
+      - alert: ServiceDown
+        expr: up{job="meditrack"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "MediTrack scrape target is unreachable"

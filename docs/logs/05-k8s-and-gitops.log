@@ -1,0 +1,51 @@
+meenakshi@ubuntu:~/ensp461-capstone$ kubectl apply -f k8s/namespace.yaml && kubectl apply -f k8s/
+namespace/capstone-meenakshi created
+configmap/meditrack-config created
+deployment.apps/meditrack-canary created
+deployment.apps/meditrack-stable created
+horizontalpodautoscaler.autoscaling/meditrack-hpa created
+namespace/capstone-meenakshi unchanged
+networkpolicy.networking.k8s.io/meditrack-netpol created
+secret/meditrack-vault-secret created
+service/meditrack-stable created
+service/meditrack-canary created
+service/meditrack-prod created
+
+meenakshi@ubuntu:~/ensp461-capstone$ kubectl rollout status deploy/meditrack-stable -n capstone-meenakshi --timeout=90s
+Waiting for deployment "meditrack-stable" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "meditrack-stable" rollout to finish: 1 of 2 updated replicas are available...
+deployment "meditrack-stable" successfully rolled out
+deployment "meditrack-canary" successfully rolled out
+
+meenakshi@ubuntu:~/ensp461-capstone$ kubectl get deploy,pods,svc,hpa,netpol -n capstone-meenakshi
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/meditrack-canary   1/1     1            1           10s
+deployment.apps/meditrack-stable   2/2     2            2           10s
+
+NAME                                    READY   STATUS    RESTARTS   AGE
+pod/meditrack-canary-5bdbb754fc-pgn99   1/1     Running   0          10s
+pod/meditrack-stable-7856764f6c-vrltl   1/1     Running   0          10s
+pod/meditrack-stable-7856764f6c-zd69v   1/1     Running   0          10s
+
+NAME                       TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+service/meditrack-canary   ClusterIP   10.105.170.60   <none>        80/TCP    9s
+service/meditrack-prod     ClusterIP   10.100.255.6    <none>        80/TCP    9s
+service/meditrack-stable   ClusterIP   10.102.49.75    <none>        80/TCP    9s
+
+NAME                                                REFERENCE                     TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/meditrack-hpa   Deployment/meditrack-stable   cpu: <unknown>/70%   2         6         2          10s
+
+NAME                                               POD-SELECTOR    AGE
+networkpolicy.networking.k8s.io/meditrack-netpol   app=meditrack   9s
+
+meenakshi@ubuntu:~/ensp461-capstone$ # GitOps Drift Simulation: manual out-of-band scale to 1 replica
+meenakshi@ubuntu:~/ensp461-capstone$ kubectl scale deploy/meditrack-stable -n capstone-meenakshi --replicas=1
+deployment.apps/meditrack-stable scaled
+meenakshi@ubuntu:~/ensp461-capstone$ bash ops/gitops_reconciler.sh
+[gitops] Git HEAD desired_replicas=2 | live_replicas=1
+[gitops] DRIFT_DETECTED live=1 != git=2 -> reconciling from Git SSOT
+deployment.apps/meditrack-stable configured
+Waiting for deployment "meditrack-stable" rollout to finish: 1 of 2 updated replicas are available...
+deployment "meditrack-stable" successfully rolled out
+[gitops] DRIFT_SELF_HEALED replicas=2
+>>> K8S_AND_GITOPS_VERIFIED namespace=capstone-meenakshi

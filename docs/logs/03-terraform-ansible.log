@@ -1,0 +1,72 @@
+meenakshi@ubuntu:~/ensp461-capstone$ cd infra/terraform && terraform init -input=false -no-color
+so that Terraform can guarantee to make the same selections by default when
+you run "terraform init" in the future.
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+
+meenakshi@ubuntu:~/ensp461-capstone$ terraform apply -auto-approve -no-color
+null_resource.provision_docker_network: Provisioning with 'local-exec'...
+null_resource.provision_docker_network (local-exec): Executing: ["/bin/sh" "-c" "docker network inspect meditrack-net >/dev/null 2>&1 || docker network create meditrack-net"]
+local_file.runtime_env: Creating...
+local_file.slo_policy: Creating...
+local_file.runtime_env: Creation complete after 0s [id=b5254484f5d40fae6c81873a4988b1cfa189563c]
+local_file.slo_policy: Creation complete after 0s [id=facff584e540aa9690c93cb7b112bb1be698f11d]
+null_resource.provision_docker_network (local-exec): 368c7e7f303f9e25d17f109796de14ed6f1ed30f7f27e831229729d019c3be5d
+null_resource.provision_docker_network: Creation complete after 1s [id=1095897049967327385]
+
+Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+docker_network = "meditrack-net"
+runtime_env_file = "./generated/runtime.env"
+slo_policy_file = "./generated/slo-policy.json"
+
+meenakshi@ubuntu:~/ensp461-capstone$ ansible-playbook -i infra/ansible/inventory.ini infra/ansible/site.yml
+
+PLAY [Provision and verify MediTrack DevOps platform host] *********************
+
+TASK [Gathering Facts] *********************************************************
+ok: [localhost]
+
+TASK [Ensure operational directories exist] ************************************
+changed: [localhost] => (item=/tmp/meditrack-ops)
+changed: [localhost] => (item=/tmp/meditrack-ops/backups)
+changed: [localhost] => (item=/tmp/meditrack-ops/logs)
+changed: [localhost] => (item=/tmp/meditrack-ops/config)
+
+TASK [Render platform runtime configuration] ***********************************
+changed: [localhost]
+
+TASK [Verify Docker daemon is reachable] ***************************************
+ok: [localhost]
+
+TASK [Verify Kubernetes cluster connectivity] **********************************
+ok: [localhost]
+
+TASK [Report node readiness summary] *******************************************
+ok: [localhost] => {
+    "msg": "MediTrack host ready | Docker=Docker version 29.9.2, build a82e528 | K8s=node/minikube"
+}
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=6    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+
+meenakshi@ubuntu:~/ensp461-capstone$ # Idempotency check (2nd Ansible run must report changed=0)
+meenakshi@ubuntu:~/ensp461-capstone$ ansible-playbook -i infra/ansible/inventory.ini infra/ansible/site.yml | tail -n 6
+    "msg": "MediTrack host ready | Docker=Docker version 29.9.2, build a82e528 | K8s=node/minikube"
+}
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=6    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+>>> IAC_VERIFIED terraform=applied ansible_idempotent=PASSED

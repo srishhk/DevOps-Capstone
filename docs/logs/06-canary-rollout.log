@@ -1,0 +1,16 @@
+meenakshi@ubuntu:~/ensp461-capstone$ kubectl get svc meditrack-stable meditrack-canary -n capstone-meenakshi
+NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+meditrack-stable   ClusterIP   10.102.49.75    <none>        80/TCP    54s
+meditrack-canary   ClusterIP   10.105.170.60   <none>        80/TCP    54s
+
+meenakshi@ubuntu:~/ensp461-capstone$ # Run weighted Canary controller (Phase 1: 10% -> Phase 2: 50% -> Phase 3: Faulty 30% -> Auto-Rollback)
+[PHASE1-10PCT] total=40 stable_hits=36 canary_hits=4 ok=40 errors=0 error_rate=0.0%
+>>> GATE_1 PASSED (error_rate <= 5.0%) -> PROMOTE to 50% canary
+[PHASE2-50PCT] total=40 stable_hits=20 canary_hits=20 ok=40 errors=0 error_rate=0.0%
+>>> GATE_2 PASSED (error_rate <= 5.0%) -> Canary v1.1.0 healthy
+
+>>> Injecting fault (FAULT_RATE=0.6) into canary deployment to test SLO rollback gate...
+[PHASE3-FAULTY] total=40 stable_hits=28 canary_hits=12 ok=33 errors=7 error_rate=17.5%
+>>> ROLLBACK_TRIGGERED error_rate=17.5% > 5.0% SLO threshold -> scaling canary=0 & routing 100% to stable v1.0.0
+[POST-ROLLBACK] total=20 stable_hits=20 canary_hits=0 ok=20 errors=0 error_rate=0.0%
+>>> CANARY_ROLLBACK_RECOVERED 100% traffic on stable v1.0.0 with 0.0% errors

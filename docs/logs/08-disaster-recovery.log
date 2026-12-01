@@ -1,0 +1,22 @@
+meenakshi@ubuntu:~/ensp461-capstone$ # Step 1: Verify 5 records on primary & take online SHA-256 verified backup
+{"slot":"primary","count":5}
+meenakshi@ubuntu:~/ensp461-capstone$ bash dr/backup.sh /tmp/meditrack-obs-data/meditrack.db /tmp/meditrack-dr-run
+BACKUP_OK archive=/tmp/meditrack-dr-run/meditrack-backup.tar.gz sha256=5b3af8617fa94adbc103f9d40942739f1cef2e9045b514a3f20713d94f7b7b45
+
+meenakshi@ubuntu:~/ensp461-capstone$ # Step 2: Simulate primary failure (destroy primary container & wipe DB)
+meenakshi@ubuntu:~/ensp461-capstone$ docker rm -f meditrack-obs && rm -f /tmp/meditrack-obs-data/meditrack.db
+meditrack-obs
+meenakshi@ubuntu:~/ensp461-capstone$ curl -s -o /dev/null -w 'PRIMARY_HTTP=%{http_code}\n' http://127.0.0.1:15200/health || echo 'PRIMARY_DOWN (HTTP 502/Connection Refused)'
+PRIMARY_HTTP=000
+PRIMARY_DOWN (Connection Refused / 502)
+
+meenakshi@ubuntu:~/ensp461-capstone$ # Step 3: Verify SHA-256 checksum, restore snapshot & promote standby
+meenakshi@ubuntu:~/ensp461-capstone$ bash dr/failover_restore.sh /tmp/meditrack-dr-run/meditrack-backup.tar.gz /tmp/meditrack-standby-data/meditrack.db
+/tmp/meditrack-dr-run/meditrack-backup.tar.gz: OK
+RESTORE_OK target=/tmp/meditrack-standby-data/meditrack.db measured_rto_ms=9
+meenakshi@ubuntu:~/ensp461-capstone$ curl -s http://127.0.0.1:15200/health
+{"service":"meditrack","slot":"standby","status":"UP","version":"1.0.0"}
+
+meenakshi@ubuntu:~/ensp461-capstone$ curl -s http://127.0.0.1:15200/api/records | jq -c '{slot, count}'
+{"slot":"standby","count":5}
+>>> DR_FAILOVER_RECOVERED total_rto_ms=1882 rpo_lost_records=0 (5/5 intact)

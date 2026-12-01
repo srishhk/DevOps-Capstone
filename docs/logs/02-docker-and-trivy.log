@@ -1,0 +1,145 @@
+meenakshi@ubuntu:~/ensp461-capstone$ docker build --build-arg APP_VERSION=1.0.0 -t meditrack-app:1.0.0 .
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 0.4s done
+#12 exporting manifest sha256:9e13dd5f736d4fa32084b18b6ddffb1b16fc698b695320121ad2df1d0385c65b 0.0s done
+#12 exporting config sha256:ae5a2bd31604a82fdfd16aeabb629e3b77ff1c195954eceb0f0a7e96e2303577 0.0s done
+#12 exporting attestation manifest sha256:7dc129c22a63a7cd8949fc767a61fdc1f0c0f56c07df4022f8aafaec5d824f4d
+#12 exporting attestation manifest sha256:7dc129c22a63a7cd8949fc767a61fdc1f0c0f56c07df4022f8aafaec5d824f4d 0.1s done
+#12 exporting manifest list sha256:759856840a2f0bb2ddbe1eeeb040fa1fa9bddd87ae82ef8d4228fc64a7364cba 0.1s done
+#12 naming to docker.io/library/meditrack-app:1.0.0
+#12 naming to docker.io/library/meditrack-app:1.0.0 done
+#12 unpacking to docker.io/library/meditrack-app:1.0.0
+#12 unpacking to docker.io/library/meditrack-app:1.0.0 0.2s done
+#12 DONE 1.0s
+
+meenakshi@ubuntu:~/ensp461-capstone$ docker build --build-arg APP_VERSION=1.1.0 -t meditrack-app:1.1.0 .
+#12 exporting layers 0.4s done
+#12 exporting manifest sha256:078fd5789388177806eea03b74a3645ab4ba3dca128b3a494a0fa48825671c9b 0.0s done
+#12 exporting config sha256:8184148f2e83051dcabebd3f88d4a13de8bda82d4928c0d4b9e81eb40226ca97 0.1s done
+#12 exporting attestation manifest sha256:292429aca6c994bb43ef097b6205e00de20fe626fb09eb0f7505ac75bdec96df 0.1s done
+#12 exporting manifest list sha256:b08c38d81247e5e8e290ec16ae3740c87c310fa5d377aec0153ff6d5ca4e2383
+#12 exporting manifest list sha256:b08c38d81247e5e8e290ec16ae3740c87c310fa5d377aec0153ff6d5ca4e2383 0.1s done
+#12 naming to docker.io/library/meditrack-app:1.1.0 done
+#12 unpacking to docker.io/library/meditrack-app:1.1.0
+#12 unpacking to docker.io/library/meditrack-app:1.1.0 0.2s done
+#12 DONE 0.9s
+
+meenakshi@ubuntu:~/ensp461-capstone$ docker images meditrack-app
+IMAGE                 ID             DISK USAGE   CONTENT SIZE   EXTRA
+meditrack-app:1.0.0   759856840a2f        185MB         44.9MB        
+meditrack-app:1.1.0   b08c38d81247        185MB         44.9MB        
+
+meenakshi@ubuntu:~/ensp461-capstone$ trivy config --severity HIGH,CRITICAL k8s/
+
+Report Summary
+
+┌────────────────────────┬────────────┬───────────────────┐
+│         Target         │    Type    │ Misconfigurations │
+├────────────────────────┼────────────┼───────────────────┤
+│ configmap.yaml         │ kubernetes │         0         │
+├────────────────────────┼────────────┼───────────────────┤
+│ deployment-canary.yaml │ kubernetes │         1         │
+├────────────────────────┼────────────┼───────────────────┤
+│ deployment-stable.yaml │ kubernetes │         1         │
+├────────────────────────┼────────────┼───────────────────┤
+│ hpa.yaml               │ kubernetes │         0         │
+├────────────────────────┼────────────┼───────────────────┤
+│ namespace.yaml         │ kubernetes │         0         │
+├────────────────────────┼────────────┼───────────────────┤
+│ networkpolicy.yaml     │ kubernetes │         0         │
+├────────────────────────┼────────────┼───────────────────┤
+│ secret-bootstrap.yaml  │ kubernetes │         0         │
+├────────────────────────┼────────────┼───────────────────┤
+│ services.yaml          │ kubernetes │         0         │
+└────────────────────────┴────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+deployment-canary.yaml (kubernetes)
+===================================
+Tests: 24 (SUCCESSES: 23, FAILURES: 1)
+Failures: 1 (HIGH: 1, CRITICAL: 0)
+
+KSV-0014 (HIGH): Container 'meditrack' of Deployment 'meditrack-canary' should set 'securityContext.readOnlyRootFilesystem' to true
+════════════════════════════════════════
+An immutable root file system prevents applications from writing to their local disk. This can limit intrusions, as attackers will not be able to tamper with the file system or write foreign executables to disk.
+
+See https://avd.aquasec.com/misconfig/ksv-0014
+────────────────────────────────────────
+ deployment-canary.yaml:29-64
+────────────────────────────────────────
+  29 ┌         - name: meditrack
+  30 │           image: meditrack-app:1.1.0
+  31 │           imagePullPolicy: IfNotPresent
+  32 │           ports:
+  33 │             - containerPort: 5000
+  34 │           envFrom:
+  35 │             - configMapRef:
+  36 │                 name: meditrack-config
+  37 └             - secretRef:
+  ..   
+────────────────────────────────────────
+
+
+
+deployment-stable.yaml (kubernetes)
+===================================
+Tests: 24 (SUCCESSES: 23, FAILURES: 1)
+Failures: 1 (HIGH: 1, CRITICAL: 0)
+
+KSV-0014 (HIGH): Container 'meditrack' of Deployment 'meditrack-stable' should set 'securityContext.readOnlyRootFilesystem' to true
+════════════════════════════════════════
+An immutable root file system prevents applications from writing to their local disk. This can limit intrusions, as attackers will not be able to tamper with the file system or write foreign executables to disk.
+
+See https://avd.aquasec.com/misconfig/ksv-0014
+────────────────────────────────────────
+ deployment-stable.yaml:29-64
+────────────────────────────────────────
+  29 ┌         - name: meditrack
+  30 │           image: meditrack-app:1.0.0
+  31 │           imagePullPolicy: IfNotPresent
+  32 │           ports:
+  33 │             - containerPort: 5000
+  34 │           envFrom:
+  35 │             - configMapRef:
+  36 │                 name: meditrack-config
+  37 └             - secretRef:
+  ..   
+────────────────────────────────────────
+
+
+
+meenakshi@ubuntu:~/ensp461-capstone$ trivy image --severity HIGH,CRITICAL --ignore-unfixed --quiet meditrack-app:1.1.0
+
+Report Summary
+
+┌──────────────────────────────────────────────────────────────────────────────┬────────────┬─────────────────┬─────────┐
+│                                    Target                                    │    Type    │ Vulnerabilities │ Secrets │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ meditrack-app:1.1.0 (debian 13.8)                                            │   debian   │        1        │    -    │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/blinker-1.9.0.dist-info/METADATA      │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/click-8.5.1.dist-info/METADATA        │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/flask-3.0.3.dist-info/METADATA        │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/itsdangerous-2.2.0.dist-info/METADATA │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/jinja2-3.1.6.dist-info/METADATA       │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/markupsafe-3.0.4.dist-info/METADATA   │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/pip-25.0.1.dist-info/METADATA         │ python-pkg │        0        │    -    │
+├──────────────────────────────────────────────────────────────────────────────┼────────────┼─────────────────┼─────────┤
+│ usr/local/lib/python3.12/site-packages/werkzeug-3.0.3.dist-info/METADATA     │ python-pkg │        0        │    -    │
+└──────────────────────────────────────────────────────────────────────────────┴────────────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+>>> TRIVY_SCAN_COMPLETED image=meditrack-app:1.1.0 non_root_user=appuser
